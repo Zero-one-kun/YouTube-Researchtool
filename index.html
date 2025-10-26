@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouTubeリサーチツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+      /* For Webkit-based browsers (Chrome, Safari) */
+      ::-webkit-scrollbar { width: 12px; height: 12px; }
+      ::-webkit-scrollbar-track { background: #282828; }
+      ::-webkit-scrollbar-thumb { background-color: #555; border-radius: 6px; border: 3px solid #282828; }
+      ::-webkit-scrollbar-thumb:hover { background-color: #777; }
+      
+      html, body { height: 100%; }
+      body {
+        font-family: 'Roboto', sans-serif;
+        background-color: #181818;
+        color: #fff;
+      }
+      .hidden { display: none; }
+      .hidden-tool { display: none !important; }
+      .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      .line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+      .loader {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #cc0000;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      /* For tab styling */
+      .tab-active {
+        border-color: #cc0000;
+        background-color: #cc0000;
+        color: white;
+      }
+      .sortable-header { cursor: pointer; user-select: none;}
+      .sort-icon { display: inline-block; width: 1em; height: 1em; margin-left: 4px; opacity: 0.5; }
+      .sort-icon.active { opacity: 1; color: #cc0000; }
+
+      /* Fix date picker icon color */
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(0.8);
+      }
+
+      /* Sticky Header for Tables */
+      .sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background-color: #282828; /* Same as the card background */
+      }
+      
+      details > summary { list-style: none; }
+      details > summary::-webkit-details-marker { display: none; }
+      details > summary .summary-arrow { transition: transform 0.2s; }
+      details[open] > summary .summary-arrow { transform: rotate(90deg); }
+
+      /* Fast CSS Tooltips */
+      [data-tooltip] {
+        position: relative;
+      }
+      [data-tooltip]:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        margin-bottom: 5px;
+        background-color: #111;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        z-index: 20;
+        pointer-events: none;
+        opacity: 1;
+        transition: opacity 0s;
+      }
+      
+      /* Fix for copy button clicks */
+      .copy-btn svg {
+        pointer-events: none;
+      }
+
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="password-screen" class="flex flex-col items-center justify-center min-h-screen p-4">
+        <div class="w-full max-w-sm p-8 space-y-6 bg-[#282828] rounded-xl shadow-lg border border-gray-700">
+            <h1 class="text-2xl font-bold text-center text-white">パスワードを入力してください</h1>
+            <div>
+                <input 
+                    type="password" 
+                    id="password-input"
+                    class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-3 px-4 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 text-center"
+                    placeholder="パスワード"
+                />
+                <p id="password-error" class="mt-2 text-xs text-center text-red-400 h-4"></p>
+            </div>
+            <button id="password-submit-btn" class="w-full px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-md transition-colors">
+                ログイン
+            </button>
+        </div>
+    </div>
+
+    <div id="app" class="hidden">
+        <!-- Initial Welcome Screen -->
+        <div id="welcome-screen" class="flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 lg:p-8 text-center">
+            <header class="mb-8">
+                 <div class="flex items-center justify-center w-32 h-32 mx-auto mb-6 bg-gray-800 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                </div>
+                <h1 class="text-4xl sm:text-5xl font-bold text-white tracking-tight" style="font-family: 'Roboto', sans-serif;">
+                    YouTube<span class="text-red-500">リサーチツール</span>
+                </h1>
+                <p class="mt-4 text-lg text-gray-400">YouTubeのデータを爆速で収集できるツールです</p>
+            </header>
+            
+            <div class="max-w-4xl w-full mb-8 flex flex-col items-center">
+                <label for="apiKey" class="block text-sm font-medium text-gray-300 mb-2 text-center">
+                    <span class="bg-red-600 text-white rounded-full px-2 py-0.5 mr-2">1</span>まずYouTube APIキーを入力してください
+                </label>
+                <div class="w-full max-w-lg flex items-center gap-2">
+                    <input 
+                        type="password" 
+                        id="apiKey"
+                        placeholder="APIキーをここに貼り付け"
+                        class="flex-grow bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-3 px-4 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 text-center disabled:opacity-70"
+                    />
+                    <button id="saveApiKeyBtn" class="flex-shrink-0 px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-md transition-colors">キーを保存</button>
+                </div>
+                 <div id="apiKeyStatus" class="mt-2 text-xs h-4"></div>
+                <p class="mt-2 text-xs text-gray-500 text-center">APIキーはこのセッションでのみ使用され、保存されません。</p>
+            </div>
+
+            <div class="max-w-4xl w-full">
+                <h2 class="text-center text-sm font-medium text-gray-300 mb-4">
+                    <span class="bg-gray-600 text-white rounded-full px-2 py-0.5 mr-2">2</span>使用するツールを選択してください
+                </h2>
+                <div id="tool-selection" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Tool cards will be generated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tool Screens -->
+        <div id="keyword-tool-screen" class="hidden-tool"></div>
+        <div id="channel-tool-screen" class="hidden-tool"></div>
+        <div id="video-tool-screen" class="hidden-tool"></div>
+    </div>
+
+    <script type="module">
+        // --- PASSWORD PROTECTION ---
+        const passwordScreen = document.getElementById('password-screen');
+        const appContainer = document.getElementById('app');
+        const passwordInput = document.getElementById('password-input');
+        const passwordSubmitBtn = document.getElementById('password-submit-btn');
+        const passwordError = document.getElementById('password-error');
+
+        const CORRECT_PASSWORD = 'zero1';
+
+        function checkPassword() {
+            if (passwordInput.value === CORRECT_PASSWORD) {
+                passwordScreen.style.display = 'none';
+                appContainer.classList.remove('hidden');
+            } else {
+                passwordError.textContent = 'パスワードが正しくありません。';
+                passwordInput.value = '';
+            }
+        }
+
+        passwordSubmitBtn.addEventListener('click', checkPassword);
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+
+        // --- STATE MANAGEMENT ---
+        const state = {
+            apiKey: '',
+            activeTool: null, // 'keyword', 'channel', 'video'
+            keyword: {
+                researchList: [],
+                searchResults: [],
+                sortKey: 'viewCount',
+                sortOrder: 'desc',
+                listSortKey: 'viewCount',
+                listSortOrder: 'desc',
+            },
+            channel: {
+                researchList: [],
+                searchResults: {}, // Keyed by channel name
+                searchedChannelNames: [],
+                sortKey: 'publishedAt',
+                sortOrder: 'desc',
+                listSortKey: 'publishedAt',
+                listSortOrder: 'desc',
+            },
+            video: {
+                analysisResults: [],
+            }
+        };
+
+        // --- DOM ELEMENTS ---
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const apiKeyInput = document.getElementById('apiKey');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const apiKeyStatus = document.getElementById('apiKeyStatus');
+        const toolSelectionContainer = document.getElementById('tool-selection');
+        const keywordToolScreen = document.getElementById('keyword-tool-screen');
+        const channelToolScreen = document.getElementById('channel-tool-screen');
+        const videoToolScreen = document.getElementById('video-tool-screen');
+
+        // --- ICONS ---
+        const icons = {
+            search: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>`,
+            users: `<svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.653-.124-1.282-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.653.124-1.282.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`,
+            videoCamera: `<svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
+            keywordIcon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>`,
+            arrowLeft: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
+            download: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>`,
+            plus: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>`,
+            alert: `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mr-3 flex-shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`,
+            copy: `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
+            check: `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`,
+            trash: `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+            arrowUp: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>`,
+            arrowDown: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>`,
+            arrowsUpDown: `<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4" /></svg>`,
+            chevronDown: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 ml-2 -mr-1 text-gray-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>`,
+            info: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1 inline" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>`,
+            chevronRight: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 summary-arrow" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>`
+        };
+
+        // --- UTILITY & HELPER FUNCTIONS ---
+        const API_BASE_URL = 'https://www.googleapis.com/youtube/v3';
+        const RESULTS_PER_PAGE = 50;
+        
+        const showLoader = (container) => {
+            container.innerHTML = `<div class="flex flex-col items-center justify-center py-10">
+                <div class="loader"></div>
+                <p class="mt-4 text-gray-400">データを取得中...</p>
+            </div>`;
+        };
+
+        const showError = (container, message) => {
+            container.innerHTML = `<div class="bg-red-900 border border-red-600 text-red-200 px-4 py-3 rounded-lg relative flex items-start" role="alert">
+                ${icons.alert}
+                <div>
+                    <strong class="font-bold">エラーが発生しました</strong>
+                    <span class="block sm:inline ml-2">${message}</span>
+                </div>
+            </div>`;
+        };
+
+        const fetchFromApi = async (endpoint, params) => {
+            if (!state.apiKey) throw new Error("APIキーが設定されていません。最初の画面に戻ってキーを保存してください。");
+            const urlParams = new URLSearchParams({ key: state.apiKey, ...params });
+            const response = await fetch(`${API_BASE_URL}/${endpoint}?${urlParams.toString()}`);
+            if (!response.ok) {
+                const errorData = await response.json();
+                let message = errorData.error?.message || response.statusText;
+
+                if (response.status === 400 && message.includes('API key not valid')) {
+                    message = `提供されたAPIキーが無効です。<br> - キーが正しくコピー＆ペーストされているか確認してください。<br> - Google Cloud ConsoleでYouTube Data API v3が有効になっているか確認してください。`;
+                } else if (response.status === 403) {
+                    message = `APIキーの権限が不足しているか、利用上限に達している可能性があります。<br> - Google Cloud ConsoleでAPIの割り当て量を確認してください。`;
+                } else {
+                    message = `YouTube APIエラー: ${message}`;
+                }
+                throw new Error(message);
+            }
+            return response.json();
+        };
+
+        const parseISO8601Duration = (duration) => {
+            if (!duration) return 0;
+            const match = duration.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+            if (!match) return 0;
+            const hours = parseInt(match[1]?.slice(0, -1) || '0');
+            const minutes = parseInt(match[2]?.slice(0, -1) || '0');
+            const seconds = parseInt(match[3]?.slice(0, -1) || '0');
+            return hours * 3600 + minutes * 60 + seconds;
+        };
+        
+        const formatDuration = (totalSeconds) => {
+            if (isNaN(totalSeconds) || totalSeconds < 0) return '00:00';
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const parts = [];
+            if (hours > 0) parts.push(String(hours));
+            parts.push(String(minutes).padStart(2, '0'));
+            parts.push(String(seconds).padStart(2, '0'));
+            return parts.join(':');
+        };
+
+        const copyToClipboard = (text, targetElement) => {
+            if (typeof text !== 'string') {
+                console.error("Copy failed: data is not a string.", text);
+                return;
+            }
+            navigator.clipboard.writeText(text).then(() => {
+                const originalIcon = targetElement.innerHTML;
+                targetElement.innerHTML = icons.check;
+                setTimeout(() => {
+                    targetElement.innerHTML = originalIcon;
+                }, 1500);
+            }).catch(err => console.error('Copy failed', err));
+        };
+        
+        const downloadAsCSV = (data, filename = 'export.csv') => {
+            if (data.length === 0) return;
+            const header = Object.keys(data[0]).join(',');
+            const rows = data.map(row => 
+                Object.values(row).map(value => {
+                    const strValue = String(value ?? '');
+                    // Formulas with commas, and any text with special characters, must be quoted.
+                    if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
+                        return `"${strValue.replace(/"/g, '""')}"`;
+                    }
+                    return strValue;
+                }).join(',')
+            );
+            const csvContent = [header, ...rows].join('\n');
+            const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+        
+        const extractVideoId = (url) => {
+            const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+            const match = url.match(regex);
+            return match ? match[1] : null;
+        };
+
+        // --- YOUTUBE SERVICE FUNCTIONS ---
+        const getVideoDetailsByIds = async (videoIds) => {
+            if (videoIds.length === 0) return [];
+
+            const videoDetailsPromises = [];
+            for (let i = 0; i < videoIds.length; i += RESULTS_PER_PAGE) {
+                const chunk = videoIds.slice(i, i + RESULTS_PER_PAGE);
+                videoDetailsPromises.push(
+                    fetchFromApi('videos', { part: 'snippet,statistics,contentDetails', id: chunk.join(',') })
+                );
+            }
+            const videoResponses = await Promise.all(videoDetailsPromises);
+            const videos = videoResponses.flatMap(res => res.items);
+
+            const channelIds = [...new Set(videos.map(v => v.snippet.channelId))];
+            if (channelIds.length === 0) {
+                return videos.map(video => ({...video, channelStats: {}}));
+            }
+            const channelDetailsPromises = [];
+            for (let i = 0; i < channelIds.length; i += RESULTS_PER_PAGE) {
+                const chunk = channelIds.slice(i, i + RESULTS_PER_PAGE);
+                channelDetailsPromises.push(
+                    fetchFromApi('channels', { part: 'statistics,snippet', id: chunk.join(',') })
+                );
+            }
+            const channelResponses = await Promise.all(channelDetailsPromises);
+            const channelStats = channelResponses.flatMap(res => res.items).reduce((acc, channel) => {
+                acc[channel.id] = {
+                    stats: channel.statistics,
+                    snippet: channel.snippet
+                };
+                return acc;
+            }, {});
+
+            return videos.map((video, index) => {
+                const subs = parseInt(channelStats[video.snippet.channelId]?.stats?.subscriberCount, 10) || 0;
+                const views = parseInt(video.statistics.viewCount, 10) || 0;
+                return {
+                    id: video.id,
+                    title: video.snippet.title,
+                    thumbnail: video.snippet.thumbnails.medium.url,
+                    channelTitle: video.snippet.channelTitle,
+                    publishedAt: video.snippet.publishedAt,
+                    viewCount: views,
+                    likeCount: parseInt(video.statistics.likeCount, 10) || 0,
+                    commentCount: parseInt(video.statistics.commentCount, 10) || 0,
+                    channelId: video.snippet.channelId,
+                    duration: parseISO8601Duration(video.contentDetails.duration),
+                    subscriberCount: subs,
+                    channelOpenDate: channelStats[video.snippet.channelId]?.snippet?.publishedAt,
+                    viewRate: subs > 0 ? (views / subs) * 100 : 0,
+                };
+            });
+        };
+        
+        const searchVideosByKeyword = async (options) => {
+            const { query, sortOrder, periodDays, searchLimit, videoDuration } = options;
+            const publishedAfter = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000).toISOString();
+            
+            let allVideoIds = new Set();
+            let nextPageToken = null;
+            
+            const needsManualFilter = videoDuration === 'under_1_min' || videoDuration === 'over_4_min_all';
+            // If we need to filter manually, fetch more results to have a better chance of meeting the limit.
+            const fetchLimit = needsManualFilter ? Math.max(searchLimit * 4, 150) : searchLimit;
+
+            // Map form selection to API-compatible value
+            const apiDurationMapping = { under_4_min: 'short', over_20_min: 'long' };
+            const apiVideoDuration = apiDurationMapping[videoDuration] || 'any';
+            
+            do {
+                const searchParams = {
+                    part: 'snippet',
+                    q: query,
+                    type: 'video',
+                    order: sortOrder,
+                    publishedAfter,
+                    maxResults: Math.min(RESULTS_PER_PAGE, fetchLimit - allVideoIds.size),
+                    videoDuration: apiVideoDuration,
+                };
+                if (nextPageToken) searchParams.pageToken = nextPageToken;
+                
+                const searchData = await fetchFromApi('search', searchParams);
+                if (searchData.items) {
+                    searchData.items.forEach(item => item.id.videoId && allVideoIds.add(item.id.videoId));
+                }
+                nextPageToken = searchData.nextPageToken;
+            } while (nextPageToken && allVideoIds.size < fetchLimit);
+
+            let combinedData = await getVideoDetailsByIds(Array.from(allVideoIds));
+
+            // Manual Filtering for precision where API is not enough
+            if (videoDuration === 'under_1_min') combinedData = combinedData.filter(v => v.duration < 60);
+            if (videoDuration === 'over_4_min_all') combinedData = combinedData.filter(v => v.duration >= 240);
+            if (videoDuration === 'under_4_min') combinedData = combinedData.filter(v => v.duration < 240);
+
+
+            return combinedData.filter(video => 
+                video.viewCount >= options.minViewCount &&
+                (!options.maxSubscribers || video.subscriberCount <= options.maxSubscribers)
+            ).slice(0, searchLimit);
+        };
+
+        const findChannelIdByName = async (channelName) => {
+            const data = await fetchFromApi('search', {
+                part: 'snippet',
+                q: channelName,
+                type: 'channel',
+                maxResults: 1
+            });
+            if (data.items.length === 0) throw new Error(`チャンネル "${channelName}" が見つかりませんでした。`);
+            return data.items[0].id.channelId;
+        };
+
+        const searchVideosByChannel = async (channelId, options) => {
+            const { publishedAfter, videoDuration, minViewCount, searchLimit } = options;
+            let allVideos = [];
+            let nextPageToken = null;
+            
+            const channelDetails = await fetchFromApi('channels', { part: 'statistics,snippet', id: channelId });
+            const subscriberCount = parseInt(channelDetails.items[0]?.statistics?.subscriberCount || '0', 10);
+            const channelOpenDate = channelDetails.items[0]?.snippet?.publishedAt;
+
+
+            const limit = searchLimit === 0 ? 500 : searchLimit; // API has a ~500 video limit per channel search
+
+            do {
+                const params = {
+                    part: 'snippet',
+                    channelId: channelId,
+                    type: 'video',
+                    order: 'date',
+                    publishedAfter: publishedAfter,
+                    maxResults: Math.min(RESULTS_PER_PAGE, limit - allVideos.length),
+                };
+                if (nextPageToken) params.pageToken = nextPageToken;
+                const searchData = await fetchFromApi('search', params);
+                if (searchData.items.length > 0) {
+                     const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+                     const videoDetails = await fetchFromApi('videos', { part: 'snippet,statistics,contentDetails', id: videoIds });
+                     allVideos.push(...videoDetails.items);
+                }
+                nextPageToken = searchData.nextPageToken;
+            } while (nextPageToken && allVideos.length < limit && searchLimit !== 0);
+
+            let processedVideos = allVideos.map((video, index) => {
+                const views = parseInt(video.statistics.viewCount || '0', 10);
+                const likes = parseInt(video.statistics.likeCount || '0', 10);
+                const comments = parseInt(video.statistics.commentCount || '0', 10);
+                return {
+                    id: video.id,
+                    title: video.snippet.title,
+                    thumbnail: video.snippet.thumbnails.medium.url,
+                    publishedAt: video.snippet.publishedAt,
+                    viewCount: views,
+                    likeCount: likes,
+                    commentCount: comments,
+                    duration: parseISO8601Duration(video.contentDetails.duration),
+                    viewRate: subscriberCount > 0 ? (views / subscriberCount) * 100 : 0,
+                    commentRate: views > 0 ? (comments / views) * 100 : 0,
+                    likeRate: views > 0 ? (likes / views) * 100 : 0,
+                    channelName: video.snippet.channelTitle,
+                    channelId: video.snippet.channelId,
+                    subscriberCount: subscriberCount,
+                    channelOpenDate: channelOpenDate,
+                };
+            });
+
+            // Manual filtering
+            if (videoDuration === 'under_1_min') processedVideos = processedVideos.filter(v => v.duration < 60);
+            else if (videoDuration === 'under_4_min') processedVideos = processedVideos.filter(v => v.duration < 240);
+            else if (videoDuration === 'over_4_min') processedVideos = processedVideos.filter(v => v.duration >= 240);
+            else if (videoDuration === 'over_20_min') processedVideos = processedVideos.filter(v => v.duration >= 1200);
+
+            if (minViewCount > 0) processedVideos = processedVideos.filter(v => v.viewCount >= minViewCount);
+            
+            return processedVideos.slice(0, searchLimit === 0 ? processedVideos.length : searchLimit);
+        };
+
+        const analyzeVideos = async (videoIds) => {
+            const detailedVideos = await getVideoDetailsByIds(videoIds);
+
+            const commentPromises = detailedVideos.map(video => 
+                fetchFromApi('commentThreads', {
+                    part: 'snippet',
+                    videoId: video.id,
+                    order: 'relevance',
+                    maxResults: 100
+                }).catch(e => ({ items: [] }))
+            );
+            const commentResponses = await Promise.all(commentPromises);
+            
+            const videoDetailsData = await fetchFromApi('videos', {
+                part: 'snippet', id: videoIds.join(',')
+            });
+
+            return detailedVideos.map((video, index) => {
+                 const fullVideoData = videoDetailsData.items.find(v => v.id === video.id);
+                 const views = video.viewCount || 0;
+                 const likes = video.likeCount || 0;
+                 const commentsCount = video.commentCount || 0;
+                 return {
+                    ...video,
+                    description: fullVideoData?.snippet?.description || '',
+                    tags: fullVideoData?.snippet?.tags || [],
+                    likeRate: views > 0 ? (likes / views) * 100 : 0,
+                    commentRate: views > 0 ? (commentsCount / views) * 100 : 0,
+                    comments: commentResponses[index].items.map(item => ({
+                        author: item.snippet.topLevelComment.snippet.authorDisplayName,
+                        text: item.snippet.topLevelComment.snippet.textOriginal || item.snippet.topLevelComment.snippet.textDisplay,
+                        likeCount: item.snippet.topLevelComment.snippet.likeCount,
+                    }))
+                };
+            });
+        };
+        
+        // --- UI RENDERING & LOGIC ---
+        const updateView = () => {
+            welcomeScreen.style.display = state.activeTool ? 'none' : 'flex';
+            keywordToolScreen.classList.toggle('hidden-tool', state.activeTool !== 'keyword');
+            channelToolScreen.classList.toggle('hidden-tool', state.activeTool !== 'channel');
+            videoToolScreen.classList.toggle('hidden-tool', state.activeTool !== 'video');
+        };
+
+        const navigateToTool = (toolName) => {
+            state.activeTool = toolName;
+            switch(toolName) {
+                case 'keyword': renderKeywordTool(); break;
+                case 'channel': renderChannelTool(); break;
+                case 'video': renderVideoTool(); break;
+                case null:
+                default: break;
+            }
+            updateView();
+        };
+
+        const createToolHeader = (title, toolKey) => {
+             const tools = [
+                { key: 'keyword', name: 'キーワードリサーチ' },
+                { key: 'channel', name: 'チャンネルリサーチ' },
+                { key: 'video', name: '動画分析' }
+            ];
+            const navButtons = tools.map(t => {
+                const isActive = t.key === toolKey;
+                return `<button data-navigate-to="${t.key}" 
+                    class="px-4 py-2 text-white text-sm font-semibold rounded-lg shadow-md transition-colors 
+                           ${isActive 
+                                ? `bg-red-800 cursor-default` 
+                                : `bg-red-600 hover:bg-red-700`}">
+                    ${t.name}へ
+                </button>`;
+            }).join('');
+
+            return `
+                 <header class="sticky top-0 z-20 bg-[#181818] py-3 shadow-md border-b border-gray-700">
+                    <div class="w-full max-w-screen-2xl mx-auto flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                        <div class="flex items-center gap-2 flex-wrap">
+                        ${navButtons}
+                        </div>
+                        <button data-navigate-to="null" class="flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-lg shadow-md transition-colors">
+                            ${icons.arrowLeft} ツール選択に戻る
+                        </button>
+                    </div>
+                </header>`;
+        };
+        
+        const createHowToUseSection = (title, steps) => `
+            <details class="bg-[#282828] p-4 rounded-xl shadow-lg border border-gray-700 mb-8">
+                <summary class="font-bold text-lg cursor-pointer hover:text-red-400 flex items-center">${icons.info} ${title} の使い方</summary>
+                <div class="mt-4 pl-6 text-gray-300 space-y-2">
+                    ${steps.map((step, i) => `<p><span class="font-bold text-red-400 mr-2">${i+1}.</span>${step}</p>`).join('')}
+                </div>
+            </details>
+        `;
+        
+        // --- CSV DOWNLOAD HELPERS ---
+        const downloadKeywordCSV = (data, filename) => {
+            if (data.length === 0) return;
+            const csvData = data.map((v, index) => {
+                const rowNum = index + 2;
+                return {
+                    'タイトル': v.title,
+                    '動画URL': `https://www.youtube.com/watch?v=${v.id}`,
+                    'サムネイル': `=IMAGE("http://img.youtube.com/vi/"&SUBSTITUTE(B${rowNum},"https://www.youtube.com/watch?v=","")&"/mqdefault.jpg",1)`,
+                    'チャンネル名': v.channelTitle,
+                    '投稿日': new Date(v.publishedAt).toLocaleDateString(),
+                    '再生回数': v.viewCount,
+                    '動画時間': formatDuration(v.duration),
+                    'チャンネル登録者数': v.subscriberCount,
+                    'チャンネル開設時期': v.channelOpenDate ? new Date(v.channelOpenDate).toLocaleDateString() : '',
+                    '再生率': v.viewRate.toFixed(2),
+                    'メモ': v.note || '',
+                };
+            });
+            downloadAsCSV(csvData, filename);
+        };
+
+        const downloadChannelCSV = (data, filename) => {
+            if (data.length === 0) return;
+            const csvData = data.map((v, index) => {
+                const rowNum = index + 2;
+                return {
+                    'タイトル': v.title,
+                    '動画URL': `https://www.youtube.com/watch?v=${v.id}`,
+                    'サムネイル': `=IMAGE("http://img.youtube.com/vi/"&SUBSTITUTE(B${rowNum},"https://www.youtube.com/watch?v=","")&"/mqdefault.jpg",1)`,
+                    'チャンネル名': v.channelName,
+                    '投稿日': new Date(v.publishedAt).toLocaleDateString(),
+                    '再生回数': v.viewCount,
+                    '高評価数': v.likeCount,
+                    'コメント数': v.commentCount,
+                    '動画時間': formatDuration(v.duration),
+                    'チャンネル登録者数': v.subscriberCount,
+                    'チャンネル開設時期': v.channelOpenDate ? new Date(v.channelOpenDate).toLocaleDateString() : '',
+                    '再生率': v.viewRate.toFixed(2),
+                    '高評価率': v.likeRate.toFixed(2),
+                    'コメント率': v.commentRate.toFixed(2),
+                    'メモ': v.note || '',
+                };
+            });
+            downloadAsCSV(csvData, filename);
+        };
+        
+        const downloadVideoAnalysisCSV = (videos, filename) => {
+            if (videos.length === 0) return;
+
+            const escapeCSV = (value) => {
+                const strValue = String(value ?? '');
+                if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
+                    return `"${strValue.replace(/"/g, '""')}"`;
+                }
+                return strValue;
+            };
+
+            let csvContent = [];
+
+            videos.forEach((video, index) => {
+                if (index > 0) {
+                    csvContent.push(''); 
+                    csvContent.push('');
+                }
+                
+                const videoData = [
+                    ['チャンネル名', video.channelTitle],
+                    ['チャンネル登録者数', video.subscriberCount],
+                    ['チャンネル開設時期', video.channelOpenDate ? new Date(video.channelOpenDate).toLocaleDateString() : ''],
+                    ['タイトル', video.title],
+                    ['動画URL', `https://www.youtube.com/watch?v=${video.id}`],
+                    ['サムネイル', `=IMAGE("http://img.youtube.com/vi/${video.id}/mqdefault.jpg",1)`],
+                    ['再生回数', video.viewCount],
+                    ['投稿日', new Date(video.publishedAt).toLocaleDateString()],
+                    ['動画時間', formatDuration(video.duration)],
+                    ['高評価数', video.likeCount],
+                    ['コメント数', video.commentCount],
+                    ['再生率', `${video.viewRate.toFixed(2)}%`],
+                    ['高評価率', `${video.likeRate.toFixed(2)}%`],
+                    ['コメント率', `${video.commentRate.toFixed(2)}%`],
+                    ['概要欄', video.description],
+                ];
+
+                videoData.forEach(row => {
+                    csvContent.push(row.map(escapeCSV).join(','));
+                });
+                
+                if (video.comments && video.comments.length > 0) {
+                    csvContent.push(''); // Add a blank line for spacing
+                    csvContent.push(['コメントの評価数', 'コメント'].map(escapeCSV).join(',')); // Add header
+                    video.comments.forEach(comment => {
+                        const commentRow = [comment.likeCount, comment.text];
+                        csvContent.push(commentRow.map(escapeCSV).join(','));
+                    });
+                }
+            });
+
+            const csvString = csvContent.join('\n');
+            const blob = new Blob([`\uFEFF${csvString}`], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+
+        // --- KEYWORD TOOL ---
+        const handleKeywordSearch = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const resultsContainer = document.getElementById('kw-results-container');
+            const errorContainer = document.getElementById('kw-error-container');
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            errorContainer.innerHTML = '';
+            showLoader(resultsContainer);
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                const options = {
+                    query: formData.get('query'),
+                    sortOrder: formData.get('sortOrder'),
+                    periodDays: parseInt(formData.get('periodDays'), 10),
+                    minViewCount: parseInt(formData.get('minViewCount'), 10) || 0,
+                    maxSubscribers: formData.get('maxSubscribers') ? parseInt(formData.get('maxSubscribers'), 10) : null,
+                    videoDuration: formData.get('videoDuration'),
+                    searchLimit: parseInt(formData.get('searchLimit'), 10),
+                };
+                
+                const results = await searchVideosByKeyword(options);
+                state.keyword.searchResults = results;
+                renderKeywordResultsTable();
+
+            } catch (error) {
+                console.error(error);
+                showError(errorContainer, error.message);
+                resultsContainer.innerHTML = '<p class="text-center py-10 text-gray-500">検索中にエラーが発生しました。</p>';
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        };
+
+        const renderKeywordResultsTable = () => {
+             const container = document.getElementById('kw-results-container');
+             const results = state.keyword.searchResults;
+             document.getElementById('kw-results-count').textContent = results.length;
+             document.getElementById('kw-add-all-btn').disabled = results.length === 0;
+             document.getElementById('kw-download-all-btn').disabled = results.length === 0;
+
+            if (results.length === 0) {
+                container.innerHTML = '<p class="text-center py-10 text-gray-500">条件に一致する動画は見つかりませんでした。</p>';
+                return;
+            }
+            
+            const { sortKey, sortOrder } = state.keyword;
+            results.sort((a, b) => {
+                const valA = a[sortKey];
+                const valB = b[sortKey];
+                if (typeof valA === 'string') {
+                    return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return sortOrder === 'asc' ? valA - valB : valB - a[sortKey];
+            });
+            
+            const renderHeader = (key, label, classes = '') => {
+                let icon = icons.arrowsUpDown;
+                if (sortKey === key) icon = sortOrder === 'asc' ? icons.arrowUp : icons.arrowDown;
+                const justifyClass = classes.includes('text-left') ? 'justify-start' : 'justify-end';
+                return `<th data-sort-key="${key}" class="kw-sort-header sortable-header ${classes}">
+                            <div class="flex items-center ${justifyClass}">${label} <span class="sort-icon ${sortKey === key ? 'active' : ''}">${icon}</span></div>
+                        </th>`;
+            };
+            
+            const tableHeader = `
+                <thead class="sticky-header">
+                    <tr>
+                        <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">動画</th>
+                        ${renderHeader('publishedAt', '公開日', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderHeader('viewCount', '再生回数', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderHeader('duration', '時間', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderHeader('subscriberCount', '登録者数', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderHeader('channelOpenDate', '開設日', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderHeader('viewRate', '再生率', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        <th class="px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider"></th>
+                    </tr>
+                </thead>`;
+
+            const tableRows = results.map((video) => {
+                const isInList = state.keyword.researchList.some(item => item.id === video.id);
+                return `
+                <tr class="hover:bg-gray-800">
+                     <td class="px-2 py-3" style="min-width: 300px;">
+                        <div class="flex items-center gap-3">
+                            <div class="w-32 h-18 flex-shrink-0 bg-black rounded-md">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">
+                                    <img src="${video.thumbnail}" alt="${video.title}" class="w-full h-full object-cover rounded-md">
+                                </a>
+                            </div>
+                            <div class="flex-grow">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="font-semibold line-clamp-2 hover:text-red-400">${video.title}</a>
+                                <p class="text-xs text-gray-400 mt-1 truncate">${video.channelTitle}</p>
+                                <div class="mt-1 flex items-center gap-2">
+                                    <button class="copy-btn" data-copy-text="https://www.youtube.com/watch?v=${video.id}" data-tooltip="動画URLをコピー">${icons.copy}</button>
+                                    <button class="copy-btn" data-copy-text="${video.channelTitle}" data-tooltip="チャンネル名をコピー">${icons.copy}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${new Date(video.publishedAt).toLocaleDateString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.viewCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${formatDuration(video.duration)}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.subscriberCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.channelOpenDate ? new Date(video.channelOpenDate).toLocaleDateString() : 'N/A'}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.viewRate.toFixed(2)}%</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right">
+                        <button data-video-id="${video.id}" ${isInList ? 'disabled' : ''} class="add-to-list-btn text-white font-semibold py-2 px-3 rounded-lg transition-colors text-xs ${isInList ? 'bg-gray-600 cursor-not-allowed text-xs' : 'bg-red-600 hover:bg-red-700'}">
+                            ${isInList ? '追加済' : 'リスト追加'}
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+            
+            container.innerHTML = `<div class="overflow-auto" style="max-height: 80vh;"><table class="min-w-full divide-y divide-gray-700">${tableHeader}<tbody class="divide-y divide-gray-700">${tableRows}</tbody></table></div>`;
+        };
+        
+        const renderKeywordResearchList = () => {
+            const container = document.getElementById('kw-research-list-container');
+            const list = state.keyword.researchList;
+            
+            const { listSortKey, listSortOrder } = state.keyword;
+            list.sort((a, b) => {
+                const valA = a[listSortKey];
+                const valB = b[listSortKey];
+                if (typeof valA === 'string') return listSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                return listSortOrder === 'asc' ? valA - valB : valB - a[listSortKey];
+            });
+            
+            document.getElementById('kw-list-count').textContent = list.length;
+            document.getElementById('kw-download-list-btn').disabled = list.length === 0;
+            document.getElementById('kw-clear-list-btn').disabled = list.length === 0;
+
+            if (list.length === 0) {
+                 container.innerHTML = '<p class="text-center py-10 text-gray-500">リサーチリストは空です。</p>';
+                 return;
+            }
+
+            const renderListHeader = (key, label, classes = '') => {
+                let icon = icons.arrowsUpDown;
+                if (listSortKey === key) icon = listSortOrder === 'asc' ? icons.arrowUp : icons.arrowDown;
+                const justifyClass = classes.includes('text-left') ? 'justify-start' : 'justify-end';
+                return `<th data-sort-key="${key}" class="kw-list-sort-header sortable-header ${classes}">
+                            <div class="flex items-center ${justifyClass}">${label} <span class="sort-icon ${listSortKey === key ? 'active' : ''}">${icon}</span></div>
+                        </th>`;
+            };
+
+            const tableHeader = `
+                <thead class="sticky-header">
+                    <tr>
+                        <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">動画</th>
+                        ${renderListHeader('publishedAt', '公開日', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderListHeader('viewCount', '再生回数', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderListHeader('duration', '時間', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderListHeader('subscriberCount', '登録者数', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderListHeader('channelOpenDate', '開設日', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        ${renderListHeader('viewRate', '再生率', 'px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider')}
+                        <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider" style="min-width: 200px;">メモ</th>
+                        <th class="px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider"></th>
+                    </tr>
+                </thead>`;
+
+            const tableRows = list.map(video => `
+                <tr class="hover:bg-gray-800">
+                     <td class="px-2 py-3" style="min-width: 300px;">
+                        <div class="flex items-center gap-3">
+                            <div class="w-32 h-18 flex-shrink-0 bg-black rounded-md">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">
+                                    <img src="${video.thumbnail}" alt="${video.title}" class="w-full h-full object-cover rounded-md">
+                                </a>
+                            </div>
+                            <div class="flex-grow">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="font-semibold line-clamp-2 hover:text-red-400">${video.title}</a>
+                                <p class="text-xs text-gray-400 mt-1 truncate">${video.channelTitle}</p>
+                                <div class="mt-1 flex items-center gap-2">
+                                    <button class="copy-btn" data-copy-text="https://www.youtube.com/watch?v=${video.id}" data-tooltip="動画URLをコピー">${icons.copy}</button>
+                                    <button class="copy-btn" data-copy-text="${video.channelTitle}" data-tooltip="チャンネル名をコピー">${icons.copy}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${new Date(video.publishedAt).toLocaleDateString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.viewCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${formatDuration(video.duration)}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.subscriberCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.channelOpenDate ? new Date(video.channelOpenDate).toLocaleDateString() : 'N/A'}</td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right text-gray-300 text-sm">${video.viewRate.toFixed(2)}%</td>
+                    <td class="px-2 py-3">
+                         <textarea data-video-id="${video.id}" class="kw-note-input w-full h-full min-h-[80px] bg-[#282828] border border-gray-600 rounded-md shadow-sm py-2 px-3 text-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-red-500" placeholder="メモ...">${video.note || ''}</textarea>
+                    </td>
+                    <td class="px-2 py-3 whitespace-nowrap text-right">
+                        <button data-video-id="${video.id}" class="remove-from-list-btn text-red-400 hover:text-red-300" data-tooltip="リストから削除">${icons.trash}</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `<div class="overflow-auto" style="max-height: 80vh;"><table class="min-w-full divide-y divide-gray-700">${tableHeader}<tbody class="divide-y divide-gray-700">${tableRows}</tbody></table></div>`;
+        };
+
+        const renderKeywordTool = () => {
+            if (keywordToolScreen.querySelector('#keyword-search-form')) return; // Already rendered
+            keywordToolScreen.innerHTML = `
+                <div class="flex flex-col min-h-screen bg-[#181818] text-gray-200">
+                    ${createToolHeader('キーワードリサーチ', 'keyword')}
+                    <main class="flex-grow">
+                        <div class="w-full max-w-screen-2xl mx-auto p-4 sm:p-6 lg:p-8">
+                             ${createHowToUseSection('キーワードリサーチツール', [
+                                '下のパネルで「検索キーワード」や期間、再生回数などの条件を設定します。',
+                                '「検索実行」ボタンを押すと、条件に合った動画が「検索結果」に表示されます。',
+                                '結果の各行にある「追加」ボタンで、気になる動画を「リサーチリスト」に保存できます。',
+                                'リサーチリストでは各動画にメモを追加でき、リスト全体をCSVでダウンロードできます。'
+                            ])}
+
+                            <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700 mb-8">
+                                <h2 class="text-xl font-bold text-white mb-4">検索条件</h2>
+                                <form id="keyword-search-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    <div class="lg:col-span-2">
+                                        <label for="kw-query" class="block text-sm font-medium text-gray-300 mb-2">検索キーワード</label>
+                                        <input type="text" id="kw-query" name="query" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 placeholder-gray-400" placeholder="例: VLOG, ゲーム実況" required>
+                                    </div>
+                                    <div>
+                                        <label for="kw-sortOrder" class="block text-sm font-medium text-gray-300 mb-2">並び順</label>
+                                        <select id="kw-sortOrder" name="sortOrder" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="viewCount">再生回数の多い順</option>
+                                            <option value="relevance">関連性の高い順</option>
+                                            <option value="date">新しい順</option>
+                                            <option value="rating">評価順</option>
+                                        </select>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <label class="block text-sm font-medium text-gray-300">投稿期間</label>
+                                        <select id="kw-period-preset" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="" disabled selected>簡易設定を選択...</option>
+                                            <option value="7">直近1週間</option>
+                                            <option value="30">直近1ヶ月</option>
+                                            <option value="90">直近3ヶ月</option>
+                                            <option value="180">直近6ヶ月</option>
+                                            <option value="365">直近1年</option>
+                                        </select>
+                                        <input type="number" id="kw-periodDays" name="periodDays" value="30" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="日数で指定" required>
+                                    </div>
+                                    <div>
+                                        <label for="kw-minViewCount" class="block text-sm font-medium text-gray-300 mb-2">最低再生回数</label>
+                                        <input type="number" id="kw-minViewCount" name="minViewCount" value="1000" min="0" step="1000" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    </div>
+                                    <div>
+                                        <label for="kw-maxSubscribers" class="block text-sm font-medium text-gray-300 mb-2">最高登録者数 (空欄は無制限)</label>
+                                        <input type="number" id="kw-maxSubscribers" name="maxSubscribers" min="0" step="10000" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    </div>
+                                     <div>
+                                        <label for="kw-searchLimit" class="block text-sm font-medium text-gray-300 mb-2">検索上限</label>
+                                        <select id="kw-searchLimit" name="searchLimit" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="25">25件</option>
+                                            <option value="50">50件</option>
+                                            <option value="100" selected>100件</option>
+                                            <option value="150">150件</option>
+                                        </select>
+                                    </div>
+                                    <div class="lg:col-span-4">
+                                        <label class="block text-sm font-medium text-gray-300 mb-3">動画の長さ</label>
+                                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                                            ${[
+                                                {val: 'any', lab: 'すべて'},
+                                                {val: 'under_1_min', lab: '1分未満'},
+                                                {val: 'under_4_min', lab: '4分未満'},
+                                                {val: 'over_4_min_all', lab: '4分以上'},
+                                                {val: 'over_20_min', lab: '20分以上'}
+                                            ].map((opt, i) => {
+                                                return `<label class="flex items-center justify-center text-center p-2 rounded-lg cursor-pointer transition-colors ${i === 0 ? 'bg-red-600 text-white' : 'bg-[#3f3f3f] hover:bg-gray-600'}"><input type="radio" name="videoDuration" value="${opt.val}" class="sr-only" ${i === 0 ? 'checked' : ''}><span>${opt.lab}</span></label>`
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                    <div class="lg:col-span-4 flex items-end">
+                                        <button type="submit" class="w-full h-fit flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                            ${icons.search} 検索実行
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="space-y-8">
+                                <div id="kw-error-container"></div>
+                                <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700">
+                                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                                        <div><h2 class="text-xl font-bold text-white">検索結果 (<span id="kw-results-count">0</span>件)</h2></div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <button id="kw-add-all-btn" class="flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.plus} 全てリストに追加</button>
+                                            <button id="kw-download-all-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.download} 全件をCSVダウンロード</button>
+                                        </div>
+                                    </div>
+                                    <div id="kw-results-container" class="text-center py-10 text-gray-500"><p>検索条件を入力して検索を実行してください。</p></div>
+                                </div>
+                                <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700">
+                                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                                        <div>
+                                            <h2 class="text-xl font-bold text-white">リサーチリスト (<span id="kw-list-count">0</span>)</h2>
+                                            <p class="text-sm text-gray-400">検索結果から追加した動画のリストです。</p>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button id="kw-clear-list-btn" class="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.trash.replace('w-4 h-4 mr-1', 'w-5 h-5 mr-2')} リストをクリア</button>
+                                            <button id="kw-download-list-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.download} リストをCSVダウンロード</button>
+                                        </div>
+                                    </div>
+                                    <div class="mb-6 border-t border-gray-700 pt-6">
+                                        <h3 class="text-sm font-medium text-gray-300 mb-2">URLから直接追加</h3>
+                                        <div id="kw-add-by-url-container" class="flex flex-col sm:flex-row gap-2">
+                                            <textarea name="urls" rows="2" class="flex-grow bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 placeholder-gray-400" placeholder="YouTube動画のURLを改行で区切って入力..."></textarea>
+                                            <button type="button" id="kw-add-by-url-btn" class="flex-shrink-0 flex justify-center items-center py-2 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700">${icons.plus} リストに追加</button>
+                                        </div>
+                                    </div>
+                                    <div id="kw-research-list-container" class="text-center py-10 text-gray-500"><p>リサーチリストは空です。</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+            const searchForm = keywordToolScreen.querySelector('#keyword-search-form');
+            if (searchForm) {
+                searchForm.addEventListener('submit', handleKeywordSearch);
+            }
+        };
+        
+        // --- CHANNEL TOOL ---
+        const handleChannelSearch = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const resultsContainer = document.getElementById('ch-results-container');
+            const errorContainer = document.getElementById('ch-error-container');
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            errorContainer.innerHTML = '';
+            showLoader(resultsContainer);
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                const channelNames = formData.get('channelNames').split('\n').map(name => name.trim()).filter(Boolean);
+                state.channel.searchedChannelNames = channelNames; // Store the order
+                
+                const periodDays = parseInt(formData.get('periodDays'), 10);
+                const publishedAfter = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000).toISOString();
+
+                const options = {
+                    publishedAfter,
+                    videoDuration: formData.get('videoDuration'),
+                    minViewCount: parseInt(formData.get('minViewCount'), 10) || 0,
+                    searchLimit: parseInt(formData.get('searchLimit'), 10)
+                };
+
+                if (channelNames.length === 0) throw new Error("チャンネル名を入力してください。");
+                if (channelNames.length > 5) throw new Error("チャンネルは最大5件まで同時に検索できます。");
+
+                const results = {};
+                await Promise.all(channelNames.map(async (name) => {
+                    try {
+                        const channelId = await findChannelIdByName(name);
+                        const videos = await searchVideosByChannel(channelId, options);
+                        results[name] = { data: videos, channelName: name };
+                    } catch (err) {
+                        results[name] = { error: err.message, channelName: name };
+                    }
+                }));
+                state.channel.searchResults = results;
+                renderChannelResults();
+            } catch (error) {
+                console.error(error);
+                showError(errorContainer, error.message);
+                resultsContainer.innerHTML = '<p class="text-center py-10 text-gray-500">検索中にエラーが発生しました。</p>';
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        };
+
+        const renderChannelResults = () => {
+            const container = document.getElementById('ch-results-container');
+            const results = state.channel.searchResults;
+            const channelNames = state.channel.searchedChannelNames || Object.keys(results);
+
+            if (channelNames.length === 0) {
+                container.innerHTML = '<p class="text-center py-10 text-gray-500">検索結果がありません。</p>';
+                return;
+            }
+
+            const tabs = channelNames.map((name, index) =>
+                `<button class="channel-tab px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${index === 0 ? 'tab-active' : 'border-transparent text-gray-400 hover:text-white hover:border-gray-500'}" data-channel="${name}">
+                    ${name} (${results[name]?.data?.length || 0}件)
+                </button>`
+            ).join('');
+
+            const tabContents = channelNames.map((name, index) => {
+                const result = results[name];
+                let content;
+                if (!result) {
+                    content = `<div class="p-4 text-gray-500">結果がありません。</div>`;
+                } else if (result.error) {
+                    content = `<div class="p-4 text-red-400">${result.error}</div>`;
+                } else if (result.data.length === 0) {
+                    content = '<p class="text-center py-10 text-gray-500">この期間に投稿された動画はありません。</p>';
+                } else {
+                    const { sortKey, sortOrder } = state.channel;
+                    result.data.sort((a, b) => {
+                        const valA = a[sortKey];
+                        const valB = b[sortKey];
+                        if (typeof valA === 'string') return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                        return sortOrder === 'asc' ? valA - valB : valB - a[sortKey];
+                    });
+                    
+                    const renderHeader = (key, label) => {
+                        const icon = sortKey === key ? (sortOrder === 'asc' ? icons.arrowUp : icons.arrowDown) : icons.arrowsUpDown;
+                        return `<th data-sort-key="${key}" class="ch-sort-header sortable-header px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider"><div class="flex items-center justify-end">${label}<span class="sort-icon ${sortKey === key ? 'active' : ''}">${icon}</span></div></th>`;
+                    };
+                    
+                    const tableHeader = `
+                        <thead class="sticky-header"><tr>
+                            <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">動画</th>
+                            ${renderHeader('publishedAt', '投稿日')}
+                            ${renderHeader('viewCount', '再生回数')}
+                            ${renderHeader('subscriberCount', '登録者数')}
+                            ${renderHeader('likeCount', '高評価')}
+                            ${renderHeader('commentCount', 'コメント')}
+                            ${renderHeader('duration', '時間')}
+                            ${renderHeader('viewRate', '再生率')}
+                            ${renderHeader('commentRate', 'コメント率')}
+                            ${renderHeader('likeRate', '高評価率')}
+                            <th></th>
+                        </tr></thead>`;
+                    const tableRows = result.data.map(video => {
+                         const isInList = state.channel.researchList.some(item => item.id === video.id);
+                         return `<tr class="hover:bg-gray-800">
+                            <td class="px-2 py-3" style="min-width: 300px;">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-32 h-18 flex-shrink-0 bg-black rounded-md">
+                                        <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">
+                                            <img src="${video.thumbnail}" alt="${video.title}" class="w-full h-full object-cover rounded-md">
+                                        </a>
+                                    </div>
+                                    <div class="flex-grow">
+                                        <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="font-semibold line-clamp-2 hover:text-red-400">${video.title}</a>
+                                        <button class="copy-btn mt-1" data-copy-text="https://www.youtube.com/watch?v=${video.id}" data-tooltip="動画URLをコピー">${icons.copy}</button>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${new Date(video.publishedAt).toLocaleDateString()}</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.viewCount.toLocaleString()}</td>
+                             <td class="px-2 py-3 text-right text-sm text-gray-300">${video.subscriberCount.toLocaleString()}</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.likeCount.toLocaleString()}</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.commentCount.toLocaleString()}</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${formatDuration(video.duration)}</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.viewRate.toFixed(2)}%</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.commentRate.toFixed(2)}%</td>
+                            <td class="px-2 py-3 text-right text-sm text-gray-300">${video.likeRate.toFixed(2)}%</td>
+                            <td class="px-2 py-3 text-right">
+                                <button data-video-id="${video.id}" data-channel-name="${name}" ${isInList ? 'disabled' : ''} class="ch-add-to-list-btn text-white font-semibold py-2 px-3 rounded-lg transition-colors text-xs ${isInList ? 'bg-gray-600 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700'}">${isInList ? '追加済' : '追加'}</button>
+                            </td>
+                         </tr>`;
+                    }).join('');
+                    content = `<div class="overflow-auto" style="max-height: 70vh;"><table class="min-w-full divide-y divide-gray-700">${tableHeader}<tbody class="divide-y divide-gray-700">${tableRows}</tbody></table></div>`;
+                }
+                return `<div class="channel-tab-content ${index !== 0 ? 'hidden' : ''}" data-channel-content="${name}">${content}</div>`;
+            }).join('');
+            
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                    <div class="border-b border-gray-700">
+                        <nav class="-mb-px flex space-x-4" aria-label="Tabs">${tabs}</nav>
+                    </div>
+                     <div class="flex items-center gap-2">
+                        <button id="ch-add-all-btn" class="flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-md transition-colors">${icons.plus} 表示中チャンネルをリスト追加</button>
+                        <button id="ch-download-all-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors">${icons.download} 全件をCSVダウンロード</button>
+                    </div>
+                </div>
+                <div class="mt-4">${tabContents}</div>
+            `;
+        };
+
+        const renderChannelTool = () => {
+             if (channelToolScreen.querySelector('#ch-search-form')) return;
+            channelToolScreen.innerHTML = `
+                <div class="flex flex-col min-h-screen bg-[#181818] text-gray-200">
+                    ${createToolHeader('チャンネルリサーチ', 'channel')}
+                    <main class="flex-grow">
+                        <div class="w-full max-w-screen-2xl mx-auto p-4 sm:p-6 lg:p-8">
+                            ${createHowToUseSection('チャンネルリサーチツール', [
+                                '分析したいチャンネル名を入力します（改行で複数、最大5件まで）。',
+                                '動画の投稿期間や長さ、最低再生回数などの条件を指定します。',
+                                '「検索実行」ボタンで、各チャンネルの動画を分析し、タブ形式で結果を表示します。',
+                                '各動画をリサーチリストに追加したり、チャンネルごとの動画一覧をCSVでダウンロードできます。'
+                            ])}
+
+                            <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700 mb-8">
+                                 <h2 class="text-xl font-bold text-white mb-4">検索条件</h2>
+                                 <form id="ch-search-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    <div class="lg:col-span-2">
+                                        <label for="ch-names" class="block text-sm font-medium text-gray-300 mb-2">チャンネル名 (改行で複数入力)</label>
+                                        <textarea id="ch-names" name="channelNames" rows="5" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 placeholder-gray-400" placeholder="チャンネル1 (最大5件)\nチャンネル2" required></textarea>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <label class="block text-sm font-medium text-gray-300">投稿期間</label>
+                                        <select id="ch-period-preset" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="" disabled selected>簡易設定を選択...</option>
+                                            <option value="7">直近1週間</option>
+                                            <option value="30">直近1ヶ月</option>
+                                            <option value="90">直近3ヶ月</option>
+                                            <option value="180">直近6ヶ月</option>
+                                            <option value="365">直近1年</option>
+                                        </select>
+                                        <input type="number" id="ch-periodDays" name="periodDays" value="30" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="日数で指定" required>
+                                    </div>
+                                    <div>
+                                        <label for="ch-minViewCount" class="block text-sm font-medium text-gray-300 mb-2">最低再生回数</label>
+                                        <input type="number" id="ch-minViewCount" name="minViewCount" value="0" min="0" step="1000" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    </div>
+                                    <div class="lg:col-span-4">
+                                         <label class="block text-sm font-medium text-gray-300 mb-3">動画の長さ</label>
+                                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                                            ${['any:すべて', 'under_1_min:1分未満', 'under_4_min:4分未満', 'over_4_min:4分以上', 'over_20_min:20分以上'].map((opt, i) => {
+                                                const [val, lab] = opt.split(':');
+                                                return `<label class="flex items-center justify-center text-center p-2 rounded-lg cursor-pointer transition-colors ${i === 0 ? 'bg-red-600 text-white' : 'bg-[#3f3f3f] hover:bg-gray-600'}"><input type="radio" name="videoDuration" value="${val}" class="sr-only" ${i === 0 ? 'checked' : ''}><span>${lab}</span></label>`
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="ch-searchLimit" class="block text-sm font-medium text-gray-300 mb-2">1chあたりの上限</label>
+                                        <select id="ch-searchLimit" name="searchLimit" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="25">25件</option>
+                                            <option value="50" selected>50件</option>
+                                            <option value="100">100件</option>
+                                            <option value="200">200件</option>
+                                            <option value="0">上限なし</option>
+                                        </select>
+                                    </div>
+                                    <div class="md:col-start-4 flex items-end">
+                                         <button type="submit" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                            ${icons.search} 検索実行
+                                        </button>
+                                    </div>
+                                 </form>
+                            </div>
+
+                            <div class="space-y-8">
+                                <div id="ch-error-container"></div>
+                                <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700">
+                                    <h2 class="text-xl font-bold mb-4 text-white">検索結果</h2>
+                                    <div id="ch-results-container" class="text-center py-10 text-gray-500"><p>検索条件を入力して検索を実行してください。</p></div>
+                                </div>
+                                <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700">
+                                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                                        <div><h2 class="text-xl font-bold text-white">リサーチリスト (<span id="ch-list-count">0</span>)</h2></div>
+                                        <div class="flex items-center gap-2">
+                                            <button id="ch-clear-list-btn" class="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.trash.replace('w-4 h-4 mr-1', 'w-5 h-5 mr-2')} リストをクリア</button>
+                                            <button id="ch-download-list-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors disabled:opacity-50" disabled>${icons.download} リストをCSVダウンロード</button>
+                                        </div>
+                                    </div>
+                                    <div id="ch-research-list-container" class="text-center py-10 text-gray-500"><p>リサーチリストは空です。</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+            const searchForm = channelToolScreen.querySelector('#ch-search-form');
+            if (searchForm) {
+                searchForm.addEventListener('submit', handleChannelSearch);
+            }
+        };
+        
+        const renderChannelResearchList = () => {
+            const container = document.getElementById('ch-research-list-container');
+            const list = state.channel.researchList;
+            
+            const { listSortKey, listSortOrder } = state.channel;
+            list.sort((a, b) => {
+                const valA = a[listSortKey];
+                const valB = b[listSortKey];
+                if (typeof valA === 'string') return listSortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                return listSortOrder === 'asc' ? valA - valB : valB - a[listSortKey];
+            });
+
+            document.getElementById('ch-list-count').textContent = list.length;
+            document.getElementById('ch-download-list-btn').disabled = list.length === 0;
+            document.getElementById('ch-clear-list-btn').disabled = list.length === 0;
+
+            if (list.length === 0) {
+                 container.innerHTML = '<p class="text-center py-10 text-gray-500">リサーチリストは空です。</p>';
+                 return;
+            }
+
+            const renderListHeader = (key, label) => {
+                const icon = listSortKey === key ? (listSortOrder === 'asc' ? icons.arrowUp : icons.arrowDown) : icons.arrowsUpDown;
+                return `<th data-sort-key="${key}" class="ch-list-sort-header sortable-header px-2 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider"><div class="flex items-center justify-end">${label}<span class="sort-icon ${listSortKey === key ? 'active' : ''}">${icon}</span></div></th>`;
+            };
+
+            const tableHeader = `
+                <thead class="sticky-header"><tr>
+                    <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">動画</th>
+                    ${renderListHeader('publishedAt', '投稿日')}
+                    ${renderListHeader('viewCount', '再生回数')}
+                    ${renderListHeader('subscriberCount', '登録者数')}
+                    ${renderListHeader('likeCount', '高評価')}
+                    ${renderListHeader('commentCount', 'コメント')}
+                    ${renderListHeader('duration', '時間')}
+                    ${renderListHeader('viewRate', '再生率')}
+                    ${renderListHeader('commentRate', 'コメント率')}
+                    ${renderListHeader('likeRate', '高評価率')}
+                    <th class="px-2 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider" style="min-width: 200px;">メモ</th>
+                    <th></th>
+                </tr></thead>`;
+
+            const tableRows = list.map(video => `
+                <tr class="hover:bg-gray-800">
+                    <td class="px-2 py-3" style="min-width: 300px;">
+                        <div class="flex items-center gap-3">
+                            <div class="w-32 h-18 flex-shrink-0 bg-black rounded-md">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">
+                                    <img src="${video.thumbnail}" alt="${video.title}" class="w-full h-full object-cover rounded-md">
+                                </a>
+                            </div>
+                            <div class="flex-grow">
+                                <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="font-semibold line-clamp-2 hover:text-red-400">${video.title}</a>
+                                <p class="text-xs text-gray-400 mt-1 truncate">${video.channelName}</p>
+                                <div class="mt-1 flex items-center gap-2">
+                                     <button class="copy-btn" data-copy-text="https://www.youtube.com/watch?v=${video.id}" data-tooltip="動画URLをコピー">${icons.copy}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${new Date(video.publishedAt).toLocaleDateString()}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.viewCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.subscriberCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.likeCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.commentCount.toLocaleString()}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${formatDuration(video.duration)}</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.viewRate.toFixed(2)}%</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.commentRate.toFixed(2)}%</td>
+                    <td class="px-2 py-3 text-right text-sm text-gray-300">${video.likeRate.toFixed(2)}%</td>
+                    <td class="px-2 py-3">
+                        <textarea data-video-id="${video.id}" class="ch-note-input w-full h-full min-h-[80px] bg-[#282828] border border-gray-600 rounded-md shadow-sm py-2 px-3 text-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-red-500" placeholder="メモ...">${video.note || ''}</textarea>
+                    </td>
+                    <td class="px-2 py-3 text-right">
+                        <button data-video-id="${video.id}" class="ch-remove-from-list-btn text-red-400 hover:text-red-300" data-tooltip="リストから削除">${icons.trash}</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `<div class="overflow-auto" style="max-height: 70vh;"><table class="min-w-full divide-y divide-gray-700">${tableHeader}<tbody class="divide-y divide-gray-700">${tableRows}</tbody></table></div>`;
+        };
+
+        // --- VIDEO ANALYSIS TOOL ---
+        const handleVideoAnalysis = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const resultsContainer = document.getElementById('video-results-container');
+            const errorContainer = document.getElementById('video-error-container');
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            errorContainer.innerHTML = '';
+            showLoader(resultsContainer);
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const urls = form.querySelector('#video-urls-input').value.split('\n').map(url => url.trim()).filter(Boolean);
+                if (urls.length === 0) throw new Error("動画URLを入力してください。");
+                if (urls.length > 15) throw new Error("動画は最大15件まで同時に分析できます。");
+                
+                const videoIds = urls.map(extractVideoId).filter(Boolean);
+                if (videoIds.length !== urls.length) throw new Error("無効なYouTube URLが含まれています。");
+
+                const results = await analyzeVideos(videoIds);
+                state.video.analysisResults = results.map(r => ({ ...r, selected: true }));
+                renderVideoResults();
+            } catch(error) {
+                console.error(error);
+                showError(errorContainer, error.message);
+                resultsContainer.innerHTML = '<p class="text-center py-10 text-gray-500">分析中にエラーが発生しました。</p>';
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        };
+
+        const renderVideoResults = () => {
+            const container = document.getElementById('video-results-container');
+            const results = state.video.analysisResults;
+            if (results.length === 0) {
+                 container.innerHTML = ''; return;
+            }
+            container.innerHTML = `
+                 <div class="flex justify-end gap-2 mb-4">
+                    <button id="video-download-selected-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors">${icons.download} 選択項目をダウンロード</button>
+                    <button id="video-download-all-btn" class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-colors">${icons.download} 全てダウンロード</button>
+                </div>
+                <div class="space-y-6">
+                    ${results.map(video => `
+                        <div class="bg-[#282828] p-4 sm:p-6 rounded-xl border border-gray-700 shadow-lg">
+                           <div class="flex flex-col sm:flex-row gap-6">
+                               <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 w-full sm:w-64">
+                                   <img src="${video.thumbnail.replace('mqdefault.jpg', 'hqdefault.jpg')}" alt="${video.title}" class="w-full object-cover rounded-lg">
+                               </a>
+                               <div class="flex-grow">
+                                    <div class="flex justify-between items-start">
+                                        <h3 class="text-lg font-bold line-clamp-2">${video.title}</h3>
+                                        <button class="copy-btn flex-shrink-0 ml-2" data-copy-text="https://www.youtube.com/watch?v=${video.id}" data-tooltip="動画URLをコピー">${icons.copy}</button>
+                                    </div>
+                                   <p class="text-sm text-gray-400 mt-1 flex items-center gap-1">
+                                        ${video.channelTitle}
+                                        <button class="copy-btn" data-copy-text="${video.channelTitle}" data-tooltip="チャンネル名をコピー">${icons.copy}</button>
+                                    </p>
+                                   <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4 text-sm">
+                                       <div><strong class="block text-gray-400">再生回数</strong> ${video.viewCount.toLocaleString()}</div>
+                                       <div><strong class="block text-gray-400">高評価</strong> ${video.likeCount.toLocaleString()}</div>
+                                       <div><strong class="block text-gray-400">コメント</strong> ${video.commentCount.toLocaleString()}</div>
+                                       <div><strong class="block text-gray-400">公開日</strong> ${new Date(video.publishedAt).toLocaleDateString()}</div>
+                                       <div><strong class="block text-gray-400">登録者数</strong> ${video.subscriberCount.toLocaleString()}</div>
+                                       <div><strong class="block text-gray-400">再生率</strong> ${video.viewRate.toFixed(2)}%</div>
+                                   </div>
+                                    <div class="mt-4 text-sm"><strong class="text-gray-400">Tags:</strong> 
+                                        <span class="text-gray-300">${video.tags.length > 0 ? video.tags.map(t => `<span class="inline-block bg-gray-600 rounded px-2 py-1 text-xs mr-1 mb-1">${t}</span>`).join('') : 'なし'}</span>
+                                        ${video.tags.length > 0 ? `<button class="copy-btn" data-copy-text="${video.tags.join(', ')}" data-tooltip="全てのタグをコピー">${icons.copy}</button>` : ''}
+                                    </div>
+                               </div>
+                                <div class="flex-shrink-0 flex flex-col items-center gap-2">
+                                    <input type="checkbox" data-video-id="${video.id}" class="video-select-checkbox h-6 w-6 bg-gray-700 border-gray-500 rounded text-red-600 focus:ring-red-500" ${video.selected ? 'checked' : ''}>
+                                    <label class="text-xs text-gray-400">選択</label>
+                                </div>
+                           </div>
+                           <div class="mt-4 pt-4 border-t border-gray-700 space-y-3">
+                                <details>
+                                    <summary class="font-semibold cursor-pointer hover:text-red-400 flex justify-between items-center">
+                                        <span class="flex items-center">${icons.chevronRight} 動画概要欄</span>
+                                        <button class="copy-btn" data-copy-text="${video.description || ''}" data-tooltip="概要欄をコピー">${icons.copy}</button>
+                                    </summary>
+                                    <p class="mt-2 text-sm text-gray-300 whitespace-pre-wrap bg-[#3f3f3f] p-3 rounded-lg max-h-48 overflow-y-auto">${video.description || '概要欄はありません。'}</p>
+                                </details>
+                                <details>
+                                    <summary class="font-semibold cursor-pointer hover:text-red-400 flex justify-between items-center">
+                                       <span class="flex items-center">${icons.chevronRight} 人気コメント (${video.comments.length}件)</span>
+                                       <button class="copy-btn" data-copy-text="${video.comments.map(c => `[${c.author} | ${c.likeCount} likes]: ${c.text}`).join('\n\n')}" data-tooltip="全てのコメントをコピー">${icons.copy}</button>
+                                    </summary>
+                                     <div class="mt-2 space-y-3 text-sm text-gray-300 max-h-60 overflow-y-auto pr-2">
+                                        ${video.comments.length > 0 ? video.comments.map(c => `
+                                            <div class="bg-[#3f3f3f] p-3 rounded-lg">
+                                                <p class="whitespace-pre-wrap">${c.text}</p>
+                                                <div class="flex justify-between items-center mt-2 text-gray-400 text-xs">
+                                                    <span>by ${c.author}</span>
+                                                    <span>${c.likeCount} likes</span>
+                                                </div>
+                                            </div>
+                                        `).join('') : '<p class="text-gray-500">コメントはありませんでした。</p>'}
+                                    </div>
+                                </details>
+                           </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        };
+
+        const renderVideoTool = () => {
+             if (videoToolScreen.querySelector('#video-analysis-form')) return;
+            videoToolScreen.innerHTML = `
+                <div class="flex flex-col min-h-screen bg-[#181818] text-gray-200">
+                     ${createToolHeader('動画分析', 'video')}
+                     <main class="flex-grow">
+                        <div class="w-full max-w-screen-xl mx-auto p-4 sm:p-6 lg:p-8">
+                            ${createHowToUseSection('動画分析ツール', [
+                                '分析したい動画のURLをテキストエリアに貼り付けます（改行で複数、最大15件まで）。',
+                                '「分析実行」ボタンを押すと、各動画の詳細なデータ（再生数、高評価、タグ、概要欄、人気コメントなど）が表示されます。',
+                                '各データはカード形式で表示され、概要欄やコメントは折りたたみ可能です。',
+                                '分析したい動画にチェックを入れ、「選択項目をダウンロード」または「全てダウンロード」で結果をCSV保存できます。'
+                            ])}
+                            <div class="space-y-8">
+                                <div class="bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700">
+                                    <h2 class="text-xl font-bold mb-4 text-white">動画URLを入力 (最大15件)</h2>
+                                    <form id="video-analysis-form">
+                                        <textarea id="video-urls-input" rows="5" class="w-full bg-[#3f3f3f] border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500 placeholder-gray-400" placeholder="https://www.youtube.com/watch?v=...\nhttps://..." required></textarea>
+                                        <button type="submit" class="mt-3 w-full flex justify-center items-center py-2 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                            ${icons.search} 分析実行
+                                        </button>
+                                    </form>
+                                </div>
+                                <div id="video-error-container"></div>
+                                <div id="video-results-container"></div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+            const analysisForm = videoToolScreen.querySelector('#video-analysis-form');
+            if (analysisForm) {
+                analysisForm.addEventListener('submit', handleVideoAnalysis);
+            }
+        };
+        
+        const handleKeywordAddByUrl = async () => {
+            const container = document.getElementById('kw-add-by-url-container');
+            if (!container) return;
+            const textarea = container.querySelector('textarea');
+            const urls = textarea.value.split('\n').map(u => u.trim()).filter(Boolean);
+            if (urls.length === 0) return;
+
+            const videoIds = urls.map(extractVideoId).filter(Boolean);
+            if(videoIds.length === 0) return;
+
+            try {
+                const videos = await getVideoDetailsByIds(videoIds);
+                const newVideos = videos.filter(v => !state.keyword.researchList.some(item => item.id === v.id));
+                state.keyword.researchList.push(...newVideos);
+                renderKeywordResearchList();
+                renderKeywordResultsTable(); // To update 'added' status
+                textarea.value = '';
+            } catch (error) {
+                showError(document.getElementById('kw-error-container'), `URLからの動画取得中にエラー: ${error.message}`);
+            }
+        };
+
+        const setToolCardsDisabled = (isDisabled) => {
+            document.querySelectorAll('.tool-card').forEach(card => {
+                card.disabled = isDisabled;
+                card.classList.toggle('opacity-50', isDisabled);
+                card.classList.toggle('cursor-not-allowed', isDisabled);
+                card.classList.toggle('hover:border-red-500', !isDisabled);
+                card.classList.toggle('hover:bg-gray-800', !isDisabled);
+            });
+        };
+
+        const handleApiKeySave = () => {
+            if (apiKeyInput.disabled) { // "Change" mode
+                apiKeyInput.disabled = false;
+                apiKeyInput.value = '';
+                saveApiKeyBtn.textContent = 'キーを保存';
+                saveApiKeyBtn.classList.replace('bg-gray-600', 'bg-red-600');
+                saveApiKeyBtn.classList.replace('hover:bg-gray-500', 'hover:bg-red-700');
+                apiKeyStatus.textContent = '';
+                state.apiKey = '';
+                setToolCardsDisabled(true);
+            } else { // "Save" mode
+                const key = apiKeyInput.value.trim();
+                if (key) {
+                    state.apiKey = key;
+                    apiKeyInput.disabled = true;
+                    saveApiKeyBtn.textContent = 'キーを変更';
+                    saveApiKeyBtn.classList.replace('bg-red-600', 'bg-gray-600');
+                    saveApiKeyBtn.classList.replace('hover:bg-red-700', 'hover:bg-gray-500');
+                    apiKeyStatus.textContent = 'APIキーが設定されました。ツールを選択してください。';
+                    apiKeyStatus.classList.remove('text-red-400');
+                    apiKeyStatus.classList.add('text-green-400');
+                    setToolCardsDisabled(false);
+                } else {
+                    apiKeyStatus.textContent = '有効なAPIキーを入力してください。';
+                    apiKeyStatus.classList.remove('text-green-400');
+                    apiKeyStatus.classList.add('text-red-400');
+                }
+            }
+        };
+
+        // --- GLOBAL EVENT LISTENERS ---
+        const setupGlobalEventListeners = () => {
+            if (toolSelectionContainer) {
+                toolSelectionContainer.addEventListener('click', (e) => {
+                    const card = e.target.closest('.tool-card');
+                    if (card && !card.disabled) navigateToTool(card.dataset.tool);
+                });
+            }
+
+            document.getElementById('app').addEventListener('click', (e) => {
+                const target = e.target;
+                
+                // Navigation
+                const navButton = target.closest('[data-navigate-to]');
+                if (navButton) {
+                    const tool = navButton.dataset.navigateTo;
+                    if (tool === state.activeTool) return;
+                    navigateToTool(tool === 'null' ? null : tool);
+                    return;
+                }
+
+                // Copy buttons
+                const copyBtn = target.closest('.copy-btn');
+                if (copyBtn) {
+                    copyToClipboard(copyBtn.dataset.copyText, copyBtn);
+                    return;
+                }
+                
+                // --- Keyword Tool Specific ---
+                if (state.activeTool === 'keyword') {
+                     if (target.id === 'kw-add-by-url-btn' || target.closest('#kw-add-by-url-btn')) {
+                        e.preventDefault(); // Prevent any potential form submission
+                        handleKeywordAddByUrl();
+                        return;
+                    }
+                    const addBtn = target.closest('.add-to-list-btn');
+                    if (addBtn && !addBtn.disabled) {
+                        const video = state.keyword.searchResults.find(v => v.id === addBtn.dataset.videoId);
+                        if (video && !state.keyword.researchList.some(v => v.id === video.id)) {
+                            state.keyword.researchList.push(video);
+                            renderKeywordResearchList();
+                            addBtn.textContent = '追加済';
+                            addBtn.disabled = true;
+                        }
+                        return;
+                    }
+                    const removeBtn = target.closest('.remove-from-list-btn');
+                    if (removeBtn) {
+                        state.keyword.researchList = state.keyword.researchList.filter(v => v.id !== removeBtn.dataset.videoId);
+                        renderKeywordResearchList();
+                        renderKeywordResultsTable();
+                        return;
+                    }
+                    const sortHeader = target.closest('.kw-sort-header');
+                    if (sortHeader) {
+                        const key = sortHeader.dataset.sortKey;
+                        if (state.keyword.sortKey === key) {
+                            state.keyword.sortOrder = state.keyword.sortOrder === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            state.keyword.sortKey = key;
+                            state.keyword.sortOrder = 'desc';
+                        }
+                        renderKeywordResultsTable();
+                        return;
+                    }
+                     const listSortHeader = target.closest('.kw-list-sort-header');
+                     if (listSortHeader) {
+                        const key = listSortHeader.dataset.sortKey;
+                        if (state.keyword.listSortKey === key) {
+                            state.keyword.listSortOrder = state.keyword.listSortOrder === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            state.keyword.listSortKey = key;
+                            state.keyword.listSortOrder = 'desc';
+                        }
+                        renderKeywordResearchList();
+                        return;
+                    }
+                    if (target.id === 'kw-add-all-btn' || target.parentElement.id === 'kw-add-all-btn') {
+                        const newVideos = state.keyword.searchResults.filter(v => !state.keyword.researchList.some(item => item.id === v.id));
+                        state.keyword.researchList.push(...newVideos);
+                        renderKeywordResearchList();
+                        renderKeywordResultsTable();
+                        return;
+                    }
+                    if (target.id === 'kw-download-all-btn' || target.parentElement.id === 'kw-download-all-btn') {
+                        downloadKeywordCSV(state.keyword.searchResults, 'keyword_search_results.csv');
+                        return;
+                    }
+                    if (target.id === 'kw-clear-list-btn' || target.parentElement.id === 'kw-clear-list-btn') {
+                        state.keyword.researchList = [];
+                        renderKeywordResearchList();
+                        renderKeywordResultsTable();
+                        return;
+                    }
+                    if (target.id === 'kw-download-list-btn' || target.parentElement.id === 'kw-download-list-btn') {
+                        downloadKeywordCSV(state.keyword.researchList, 'keyword_research_list.csv');
+                        return;
+                    }
+                }
+                
+                // --- Channel Tool Specific ---
+                if (state.activeTool === 'channel') {
+                    const tab = target.closest('.channel-tab');
+                    if (tab) {
+                        document.querySelectorAll('.channel-tab').forEach(t => t.classList.remove('tab-active'));
+                        document.querySelectorAll('.channel-tab-content').forEach(c => c.classList.add('hidden'));
+                        tab.classList.add('tab-active');
+                        document.querySelector(`[data-channel-content="${tab.dataset.channel}"]`).classList.remove('hidden');
+                        return;
+                    }
+                    const sortHeader = target.closest('.ch-sort-header');
+                    if (sortHeader) {
+                        const key = sortHeader.dataset.sortKey;
+                        if (state.channel.sortKey === key) state.channel.sortOrder = state.channel.sortOrder === 'asc' ? 'desc' : 'asc';
+                        else { state.channel.sortKey = key; state.channel.sortOrder = 'desc'; }
+                        renderChannelResults();
+                        return;
+                    }
+                    const listSortHeader = target.closest('.ch-list-sort-header');
+                    if (listSortHeader) {
+                        const key = listSortHeader.dataset.sortKey;
+                        if (state.channel.listSortKey === key) state.channel.listSortOrder = state.channel.listSortOrder === 'asc' ? 'desc' : 'asc';
+                        else { state.channel.listSortKey = key; state.channel.listSortOrder = 'desc'; }
+                        renderChannelResearchList();
+                        return;
+                    }
+                     const addBtn = target.closest('.ch-add-to-list-btn');
+                     if (addBtn && !addBtn.disabled) {
+                         const video = state.channel.searchResults[addBtn.dataset.channelName]?.data.find(v => v.id === addBtn.dataset.videoId);
+                         if (video && !state.channel.researchList.some(item => item.id === video.id)) {
+                             state.channel.researchList.push(video);
+                             renderChannelResearchList();
+                             renderChannelResults();
+                         }
+                         return;
+                     }
+                    const removeBtn = target.closest('.ch-remove-from-list-btn');
+                    if (removeBtn) {
+                        state.channel.researchList = state.channel.researchList.filter(v => v.id !== removeBtn.dataset.videoId);
+                        renderChannelResearchList();
+                        renderChannelResults();
+                        return;
+                    }
+
+                    if (target.id === 'ch-add-all-btn' || target.parentElement.id === 'ch-add-all-btn') {
+                        const activeTabName = document.querySelector('.channel-tab.tab-active')?.dataset.channel;
+                        if(activeTabName) {
+                            const currentVideos = state.channel.searchResults[activeTabName]?.data || [];
+                            const newVideos = currentVideos.filter(v => !state.channel.researchList.some(item => item.id === v.id));
+                            state.channel.researchList.push(...newVideos);
+                            renderChannelResearchList();
+                            renderChannelResults(); // to update buttons
+                        }
+                        return;
+                    }
+                    if (target.id === 'ch-download-all-btn' || target.parentElement.id === 'ch-download-all-btn') {
+                        const allVideos = state.channel.searchedChannelNames.flatMap(name => state.channel.searchResults[name]?.data || []);
+                        if(allVideos.length > 0) downloadChannelCSV(allVideos, 'channels_all_videos.csv');
+                        return;
+                    }
+                    
+                    if (target.id === 'ch-clear-list-btn' || target.parentElement.id === 'ch-clear-list-btn') {
+                        state.channel.researchList = [];
+                        renderChannelResearchList();
+                        renderChannelResults();
+                        return;
+                    }
+                    if (target.id === 'ch-download-list-btn' || target.parentElement.id === 'ch-download-list-btn') {
+                        downloadChannelCSV(state.channel.researchList, 'channel_research_list.csv');
+                        return;
+                    }
+                }
+                
+                // --- Video Tool Specific ---
+                 if (state.activeTool === 'video') {
+                     if (target.id === 'video-download-selected-btn' || target.parentElement.id === 'video-download-selected-btn') {
+                        const selected = state.video.analysisResults.filter(v => v.selected);
+                        if (selected.length === 0) return;
+                        downloadVideoAnalysisCSV(selected, 'video_analysis_selected.csv');
+                     }
+                     if (target.id === 'video-download-all-btn' || target.parentElement.id === 'video-download-all-btn') {
+                        if (state.video.analysisResults.length === 0) return;
+                        downloadVideoAnalysisCSV(state.video.analysisResults, 'video_analysis_all.csv');
+                     }
+                 }
+            });
+            
+             document.body.addEventListener('change', e => {
+                if (e.target.id === 'ch-period-preset' || e.target.id === 'kw-period-preset') {
+                    const days = parseInt(e.target.value, 10);
+                    if (isNaN(days)) return;
+                    const toolPrefix = e.target.id.startsWith('ch') ? 'ch' : 'kw';
+                    document.getElementById(`${toolPrefix}-periodDays`).value = days;
+                }
+                const radio = e.target.closest('input[type="radio"][name="videoDuration"]');
+                if(radio) {
+                    const activeColor = 'bg-red-600';
+                    radio.closest('.grid').querySelectorAll('label').forEach(label => {
+                        label.classList.remove(activeColor, 'text-white');
+                        label.classList.add('bg-[#3f3f3f]', 'hover:bg-gray-600');
+                    });
+                    radio.parentElement.classList.add(activeColor, 'text-white');
+                    radio.parentElement.classList.remove('bg-[#3f3f3f]', 'hover:bg-gray-600');
+                }
+                 const videoSelectCheckbox = e.target.closest('.video-select-checkbox');
+                if (videoSelectCheckbox) {
+                    const video = state.video.analysisResults.find(v => v.id === videoSelectCheckbox.dataset.videoId);
+                    if (video) video.selected = videoSelectCheckbox.checked;
+                }
+            });
+
+             document.body.addEventListener('input', e => {
+                 const noteInput = e.target.closest('.kw-note-input');
+                 if (noteInput) {
+                     const video = state.keyword.researchList.find(v => v.id === noteInput.dataset.videoId);
+                     if (video) video.note = noteInput.value;
+                 }
+                  const chNoteInput = e.target.closest('.ch-note-input');
+                 if (chNoteInput) {
+                     const video = state.channel.researchList.find(v => v.id === chNoteInput.dataset.videoId);
+                     if (video) video.note = chNoteInput.value;
+                 }
+            });
+        };
+
+        // --- INITIALIZATION ---
+        const init = () => {
+            // Tailwind Safelist
+            const safelist = ['bg-red-600', 'hover:bg-red-700', 'bg-red-800'];
+            
+            toolSelectionContainer.innerHTML = [
+                { key: 'keyword', title: 'キーワードリサーチ', desc: '指定したキーワードや条件で動画を検索し、競合分析やトレンド調査を行います。', icon: icons.keywordIcon },
+                { key: 'channel', title: 'チャンネルリサーチ', desc: '特定のチャンネルの期間などで絞り込み、コンテンツ戦略を分析します。', icon: icons.users },
+                { key: 'video', title: '動画分析', desc: '特定の動画の基本情報やコメントを取得し、詳細な分析レポートを作成します。', icon: icons.videoCamera }
+            ].map(tool => `
+                <button data-tool="${tool.key}" class="tool-card bg-[#282828] p-6 rounded-xl shadow-lg border border-gray-700 text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 opacity-50 cursor-not-allowed" disabled>
+                    <div class="text-red-500">${tool.icon}</div>
+                    <h2 class="text-xl font-bold text-white mt-2">${tool.title}</h2>
+                    <p class="text-gray-400 mt-2 text-sm">${tool.desc}</p>
+                </button>
+            `).join('');
+
+            if (saveApiKeyBtn) {
+                saveApiKeyBtn.addEventListener('click', handleApiKeySave);
+            }
+            
+            setupGlobalEventListeners();
+        };
+        init();
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
